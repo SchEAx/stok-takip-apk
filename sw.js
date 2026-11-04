@@ -1,31 +1,31 @@
-const CACHE_NAME = "garage-stock-16-29";
+const CACHE_NAME = "garage-stock-16-30";
 
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=16.29",
-  "./hub-sso.js?v=16.29",
-  "./js/core.js?v=16.29",
-  "./js/product-pricing.js?v=16.29",
-  "./js/inventory.js?v=16.29",
-  "./js/sales-dashboard.js?v=16.29",
-  "./js/staff.js?v=16.29",
-  "./js/sales.js?v=16.29",
-  "./js/requests.js?v=16.29",
-  "./js/surveys.js?v=16.29",
-  "./js/management.js?v=16.29",
-  "./js/purchasing.js?v=16.29",
-  "./js/navigation.js?v=16.29",
-  "./js/reports.js?v=16.29",
-  "./js/migration-api.js?v=16.29",
-  "./js/product-locations.js?v=16.29",
-  "./js/reservations.js?v=16.29",
-  "./js/search-tools.js?v=16.29",
-  "./js/events.js?v=16.29",
-  "./js/excel.js?v=16.29",
-  "./js/migration-excel.js?v=16.29",
-  "./app.js?v=16.29",
-  "./manifest.webmanifest?v=16.29",
+  "./style.css?v=16.30",
+  "./hub-sso.js?v=16.30",
+  "./js/core.js?v=16.30",
+  "./js/product-pricing.js?v=16.30",
+  "./js/inventory.js?v=16.30",
+  "./js/sales-dashboard.js?v=16.30",
+  "./js/staff.js?v=16.30",
+  "./js/sales.js?v=16.30",
+  "./js/requests.js?v=16.30",
+  "./js/surveys.js?v=16.30",
+  "./js/management.js?v=16.30",
+  "./js/purchasing.js?v=16.30",
+  "./js/navigation.js?v=16.30",
+  "./js/reports.js?v=16.30",
+  "./js/migration-api.js?v=16.30",
+  "./js/product-locations.js?v=16.30",
+  "./js/reservations.js?v=16.30",
+  "./js/search-tools.js?v=16.30",
+  "./js/events.js?v=16.30",
+  "./js/excel.js?v=16.30",
+  "./js/migration-excel.js?v=16.30",
+  "./app.js?v=16.30",
+  "./manifest.webmanifest?v=16.30",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
@@ -84,7 +84,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // v16.29: Cache-first tamamen kaldırıldı.
+  // v16.30: Cache-first tamamen kaldırıldı.
   // Ağ varsa her zaman yeni dosyayı kullan; cache sadece offline fallback.
   event.respondWith(
     fetch(request, { cache: "no-cache" })
