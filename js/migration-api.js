@@ -1010,13 +1010,17 @@ loadStockRequests = async function() {
 };
 window.loadStockRequests = loadStockRequests;
 
-searchStockProducts = async function({ brand = "", category = "", search = "", limit = 100 } = {}) {
+searchStockProducts = async function({ brand = "", category = "", search = "", limit = 100, searchScope = "" } = {}) {
   const params = new URLSearchParams();
   if (brand) params.set("vehicle_brand", brand);
   if (category) params.set("category", category);
   if (String(search || "").trim()) params.set("q", String(search || "").trim());
+  if (searchScope === "operation") params.set("search_scope", "operation");
   params.set("limit", String(Math.min(100, Math.max(1, Number(limit || 100)))));
   const payload = await apiFetch("/api/products?" + params.toString());
+  if (searchScope === "operation" && payload.search_scope !== "operation") {
+    throw new Error("İşlem araması güncellemesi VDS'ye kurulmalı. Diğer ekranları kullanabilirsin.");
+  }
   return payload.products || [];
 };
 

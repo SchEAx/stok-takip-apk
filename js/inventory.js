@@ -202,6 +202,17 @@ window.clearExcelFilters = function() {
 };
 
 function productSearchText(p) { return normalizeText([p.name, p.productBrand, p.category, p.carBrand, p.carModel, p.carType, p.vehicleYear, p.note].join(" ")); }
+// İşlem araması: birleşik ürün adı, yıl, not ve raf ana alanlara karışmasın.
+function operationProductSearchText(p) { return normalizeText([p.productBrand, p.category, p.carBrand, p.carModel, p.carType].join(" ")); }
+function operationProductSmartSearch(p, rawQuery) {
+  const tokens = normalizeText(rawQuery).split(" ").filter(Boolean);
+  const text = operationProductSearchText(p);
+  return tokens.every(token => text.includes(token));
+}
+function operationBarcodeMatches(p, rawQuery) {
+  const query = normalizeText(rawQuery).replace(/\s+/g, "");
+  return Boolean(query) && normalizeText(p.barcode).replace(/\s+/g, "") === query;
+}
 function productSmartSearch(p, rawQuery) {
   const q = normalizeText(rawQuery);
   if (!q) return true;
@@ -461,7 +472,7 @@ function refreshOperationFilters() {
 function operationProductMatches(p, brand, category, q) {
   if (brand && String(p.carBrand || "") !== brand) return false;
   if (category && String(p.category || "") !== category) return false;
-  if (q && !productSmartSearch(p, q)) return false;
+  if (q && !operationProductSmartSearch(p, q) && !operationBarcodeMatches(p, q)) return false;
   return true;
 }
 function renderOperationCards(results) {
@@ -587,21 +598,20 @@ async function queryOperationProducts() {
   el.operationResultBox.innerHTML = `<div class="empty-state">Ürünler aranıyor...</div>`;
 
   try {
-    // Öncelik SQL tarafındaki hızlı arama fonksiyonunda; yoksa searchStockProducts eski yönteme düşer.
-    let rows = await searchStockProducts({ brand, category, search: rawSearch, limit: 160 });
+    // Aynı alan kapsamı SQL'de de uygulanır; yıl eşleşmeleri sonuç limitini doldurmasın.
+    let rows = await searchStockProducts({ brand, category, search: rawSearch, limit: 160, searchScope: "operation" });
 
     if (seq !== state.operationQuerySeq) return;
 
     let results = filterProductsByCurrentUser(rows.map(mapProduct)).filter(p =>
-      operationProductMatches(p, brand, category, rawSearch) ||
-      barcodeSmartSearch(p, rawSearch)
+      operationProductMatches(p, brand, category, rawSearch)
     );
 
-    // Daha anlaşılır sıralama: tüm kelimeleri adı/kategori/model içinde yakalayanlar üstte.
+    // Sıralamada da yalnızca İşlem aramasının ana alanlarını kullan.
     if (tokens.length) {
       results.sort((a, b) => {
-        const at = productSearchText(a);
-        const bt = productSearchText(b);
+        const at = operationProductSearchText(a);
+        const bt = operationProductSearchText(b);
         const as = tokens.reduce((sum, token) => sum + (at.includes(token) ? 2 : 0), 0);
         const bs = tokens.reduce((sum, token) => sum + (bt.includes(token) ? 2 : 0), 0);
         return bs - as || String(a.name || "").localeCompare(String(b.name || ""), "tr");
