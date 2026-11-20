@@ -1,31 +1,32 @@
-const CACHE_NAME = "garage-stock-16-30";
+const CACHE_NAME = "garage-stock-16-31";
 
 const ASSETS = [
+  "./tr-uppercase.js?v=16.31",
   "./",
   "./index.html",
-  "./style.css?v=16.30",
-  "./hub-sso.js?v=16.30",
-  "./js/core.js?v=16.30",
-  "./js/product-pricing.js?v=16.30",
-  "./js/inventory.js?v=16.30",
-  "./js/sales-dashboard.js?v=16.30",
-  "./js/staff.js?v=16.30",
-  "./js/sales.js?v=16.30",
-  "./js/requests.js?v=16.30",
-  "./js/surveys.js?v=16.30",
-  "./js/management.js?v=16.30",
-  "./js/purchasing.js?v=16.30",
-  "./js/navigation.js?v=16.30",
-  "./js/reports.js?v=16.30",
-  "./js/migration-api.js?v=16.30",
-  "./js/product-locations.js?v=16.30",
-  "./js/reservations.js?v=16.30",
-  "./js/search-tools.js?v=16.30",
-  "./js/events.js?v=16.30",
-  "./js/excel.js?v=16.30",
-  "./js/migration-excel.js?v=16.30",
-  "./app.js?v=16.30",
-  "./manifest.webmanifest?v=16.30",
+  "./style.css?v=16.31",
+  "./hub-sso.js?v=16.31",
+  "./js/core.js?v=16.31",
+  "./js/product-pricing.js?v=16.31",
+  "./js/inventory.js?v=16.31",
+  "./js/sales-dashboard.js?v=16.31",
+  "./js/staff.js?v=16.31",
+  "./js/sales.js?v=16.31",
+  "./js/requests.js?v=16.31",
+  "./js/surveys.js?v=16.31",
+  "./js/management.js?v=16.31",
+  "./js/purchasing.js?v=16.31",
+  "./js/navigation.js?v=16.31",
+  "./js/reports.js?v=16.31",
+  "./js/migration-api.js?v=16.31",
+  "./js/product-locations.js?v=16.31",
+  "./js/reservations.js?v=16.31",
+  "./js/search-tools.js?v=16.31",
+  "./js/events.js?v=16.31",
+  "./js/excel.js?v=16.31",
+  "./js/migration-excel.js?v=16.31",
+  "./app.js?v=16.31",
+  "./manifest.webmanifest?v=16.31",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
@@ -84,7 +85,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // v16.30: Cache-first tamamen kaldırıldı.
+  // v16.31: Cache-first tamamen kaldırıldı.
   // Ağ varsa her zaman yeni dosyayı kullan; cache sadece offline fallback.
   event.respondWith(
     fetch(request, { cache: "no-cache" })
