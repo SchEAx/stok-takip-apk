@@ -954,7 +954,7 @@ function renderMigrationCriticalRows() {
   const selectedCarBrand = state.criticalCarBrandFilter || "all";
 
   let items = [...(state.migrationCriticalProducts || [])];
-  if (selectedCategory !== "all") items = items.filter(p => String(p.category || "Kategorisiz") === selectedCategory);
+  if (selectedCategory !== "all") items = items.filter(p => GarageCategoryAccess.key(p.category || "Kategorisiz") === GarageCategoryAccess.key(selectedCategory));
   if (selectedProductBrand !== "all") items = items.filter(p => String(p.productBrand || "Markasız") === selectedProductBrand);
   if (selectedCarBrand !== "all") items = items.filter(p => String(p.carBrand || "Araç Markası Yok") === selectedCarBrand);
   if (String(q).trim()) items = items.filter(p => productSmartSearch(p, q) || barcodeSmartSearch(p, q));
@@ -1149,7 +1149,7 @@ renderOrderSuggestionRows = function() {
   const selectedCarBrand = state.orderSuggestionCarBrandFilter || "all";
   const allRows = state.orderSuggestionRows || [];
   const rows = allRows.filter(r =>
-    (selectedCategory === "all" || String(r.category || "Kategorisiz") === selectedCategory) &&
+    (selectedCategory === "all" || GarageCategoryAccess.key(r.category || "Kategorisiz") === GarageCategoryAccess.key(selectedCategory)) &&
     (selectedProductBrand === "all" || String(r.productBrand || "Markasız") === selectedProductBrand) &&
     (selectedCarBrand === "all" || String(r.carBrand || "Araç Markası Yok") === selectedCarBrand)
   );

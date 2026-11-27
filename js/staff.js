@@ -48,6 +48,7 @@ function normalizeStaffItem(item) {
     allowedCategories: [...new Set(allowedCategories.map(v => String(v || "").trim()).filter(Boolean))],
     permissions: {
       ...rawPermissions,
+      allCategories: rawPermissions.allCategories === true,
       stockIn: rawPermissions.stockIn === true,
       stockOut: rawPermissions.stockOut === true,
       addToOrderPool: rawPermissions.addToOrderPool !== false,

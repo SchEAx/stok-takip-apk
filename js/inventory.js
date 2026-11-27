@@ -174,7 +174,7 @@ function getExcelFilterValues() {
 }
 function productMatchesExcelFilters(p, filters = getExcelFilterValues()) {
   return (!filters.productBrand || p.productBrand === filters.productBrand) &&
-    (!filters.category || p.category === filters.category) &&
+    (!filters.category || GarageCategoryAccess.key(p.category) === GarageCategoryAccess.key(filters.category)) &&
     (!filters.carBrand || p.carBrand === filters.carBrand);
 }
 function getFilteredProductsForExcel() {
@@ -471,7 +471,7 @@ function refreshOperationFilters() {
 }
 function operationProductMatches(p, brand, category, q) {
   if (brand && String(p.carBrand || "") !== brand) return false;
-  if (category && String(p.category || "") !== category) return false;
+  if (category && GarageCategoryAccess.key(p.category) !== GarageCategoryAccess.key(category)) return false;
   if (q && !operationProductSmartSearch(p, q) && !operationBarcodeMatches(p, q)) return false;
   return true;
 }

@@ -1,5 +1,5 @@
 // Core: yapılandırma, state, DOM, yetkiler, bildirimler ve ortak yardımcılar
-const APP_VERSION = '16.31';
+const APP_VERSION = '16.32';
 let isOffline = !navigator.onLine;
 let globalLoading = false;
 
