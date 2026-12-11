@@ -1,34 +1,36 @@
-const CACHE_NAME = "garage-stock-16-32";
+const CACHE_NAME = "garage-stock-16-33";
 
 const ASSETS = [
-  "./js/category-access.js?v=16.32",
-  "./js/category-permissions.js?v=16.32",
-  "./tr-uppercase.js?v=16.32",
+  "./operation-compact.css?v=16.33",
+  "./js/operation-compact.js?v=16.33",
+  "./js/category-access.js?v=16.33",
+  "./js/category-permissions.js?v=16.33",
+  "./tr-uppercase.js?v=16.33",
   "./",
   "./index.html",
-  "./style.css?v=16.32",
-  "./hub-sso.js?v=16.32",
-  "./js/core.js?v=16.32",
-  "./js/product-pricing.js?v=16.32",
-  "./js/inventory.js?v=16.32",
-  "./js/sales-dashboard.js?v=16.32",
-  "./js/staff.js?v=16.32",
-  "./js/sales.js?v=16.32",
-  "./js/requests.js?v=16.32",
-  "./js/surveys.js?v=16.32",
-  "./js/management.js?v=16.32",
-  "./js/purchasing.js?v=16.32",
-  "./js/navigation.js?v=16.32",
-  "./js/reports.js?v=16.32",
-  "./js/migration-api.js?v=16.32",
-  "./js/product-locations.js?v=16.32",
-  "./js/reservations.js?v=16.32",
-  "./js/search-tools.js?v=16.32",
-  "./js/events.js?v=16.32",
-  "./js/excel.js?v=16.32",
-  "./js/migration-excel.js?v=16.32",
-  "./app.js?v=16.32",
-  "./manifest.webmanifest?v=16.32",
+  "./style.css?v=16.33",
+  "./hub-sso.js?v=16.33",
+  "./js/core.js?v=16.33",
+  "./js/product-pricing.js?v=16.33",
+  "./js/inventory.js?v=16.33",
+  "./js/sales-dashboard.js?v=16.33",
+  "./js/staff.js?v=16.33",
+  "./js/sales.js?v=16.33",
+  "./js/requests.js?v=16.33",
+  "./js/surveys.js?v=16.33",
+  "./js/management.js?v=16.33",
+  "./js/purchasing.js?v=16.33",
+  "./js/navigation.js?v=16.33",
+  "./js/reports.js?v=16.33",
+  "./js/migration-api.js?v=16.33",
+  "./js/product-locations.js?v=16.33",
+  "./js/reservations.js?v=16.33",
+  "./js/search-tools.js?v=16.33",
+  "./js/events.js?v=16.33",
+  "./js/excel.js?v=16.33",
+  "./js/migration-excel.js?v=16.33",
+  "./app.js?v=16.33",
+  "./manifest.webmanifest?v=16.33",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
@@ -87,7 +89,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // v16.32: Cache-first tamamen kaldırıldı.
+  // v16.33: Cache-first tamamen kaldırıldı.
   // Ağ varsa her zaman yeni dosyayı kullan; cache sadece offline fallback.
   event.respondWith(
     fetch(request, { cache: "no-cache" })

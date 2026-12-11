@@ -1,0 +1,137 @@
+/* GarageFlow v16.33. These rules stay inside GarageFlow and the operation UI. */
+.garage-compact-ui #operationResultBox {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  grid-auto-rows:1fr;
+  align-items:stretch;
+  gap:12px;
+  min-width:0;
+}
+.garage-compact-ui #operationResultBox>.empty-state { grid-column:1/-1; }
+.garage-compact-ui .compact-stock-card {
+  display:flex;flex-direction:column;min-width:0;min-height:220px;
+  padding:12px;gap:7px;border:2px solid var(--stock-state-border,#64748b);
+  border-radius:15px;color:var(--text);overflow-wrap:anywhere;
+  background:linear-gradient(135deg,var(--stock-state-tint,transparent),transparent 85%),var(--card,#111827);
+}
+.compact-stock-heading { display:grid;grid-template-columns:38px minmax(0,1fr) 28px;gap:7px;align-items:start;min-width:0; }
+.compact-stock-name { display:block;min-width:0;font-size:13px;line-height:1.35;color:var(--text-strong,var(--text)); }
+.compact-stock-photo { display:flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:0;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--input-bg,#081321);color:var(--text);overflow:hidden;cursor:pointer; }
+.compact-stock-photo img { display:block;width:100%;height:100%;object-fit:cover; }
+.compact-stock-photo.is-empty { font-size:21px;cursor:default; }
+.compact-stock-settings { display:flex;align-items:center;justify-content:center;width:28px;min-height:32px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--ghost,#334155);color:var(--text);font-size:19px;cursor:pointer; }
+.compact-stock-settings:disabled { opacity:.35;cursor:not-allowed; }
+.compact-stock-vehicle { font-size:13px;font-weight:800;line-height:1.35; }
+.compact-stock-variant { font-size:12px;color:var(--muted);line-height:1.35; }
+.compact-stock-locations { margin:0;font-size:12px;line-height:1.4;color:var(--text); }
+.compact-stock-locations>span { color:var(--muted); }
+.compact-stock-bottom { margin-top:auto;min-width:0;display:grid;gap:7px; }
+.compact-stock-availability { display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;color:var(--text);font-size:11px;font-weight:800; }
+.compact-stock-availability>span:first-child::before { content:'';display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:var(--stock-state-border);vertical-align:middle; }
+.compact-stock-availability strong { font-size:16px;font-variant-numeric:tabular-nums; }
+.garage-compact-ui #page-operation .compact-stock-card .operation-price-row { display:flex!important;align-items:center;gap:5px;flex-wrap:nowrap!important;margin:0!important;min-width:0;overflow:visible; }
+.garage-compact-ui #page-operation .compact-stock-card .operation-price-line { display:block!important;flex:1 1 auto;min-width:0;margin:0!important;padding:3px 0!important;border:0!important;border-radius:0!important;background:none!important;color:var(--text)!important;font-size:12px!important;line-height:1.35;white-space:normal!important;overflow-wrap:anywhere; }
+.garage-compact-ui #page-operation .compact-stock-card .operation-price-line strong { color:var(--text)!important;font-size:inherit!important; }
+.garage-compact-ui #page-operation .compact-stock-card .operation-cost-toggle { flex:0 1 auto;max-width:53%;min-width:28px;min-height:30px;padding:3px 6px!important;margin:0!important;border:1px solid var(--border);border-radius:8px;font-size:11px!important;line-height:1.3;white-space:normal!important;overflow-wrap:anywhere; }
+.compact-stock-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0; }
+.compact-stock-actions>.btn:only-child { grid-column:1/-1; }
+.garage-compact-ui .compact-stock-actions .btn { width:100%;min-width:0;min-height:40px;padding:9px 4px!important;border-radius:10px;font-size:12px;line-height:1.2; }
+.garage-compact-ui .compact-stock-actions .btn.success { background:#16a34a!important;color:#fff!important; }
+.garage-compact-ui .compact-stock-actions .btn.danger { background:#dc2626!important;color:#fff!important; }
+.garage-compact-ui .stats-grid.stats-grid-4 { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
+.garage-compact-ui .stats-grid.stats-grid-4 .stat-card { min-width:0; }
+.sr-only { position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important; }
+
+.compact-stock-modal { position:fixed;inset:0;z-index:21000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.68);backdrop-filter:blur(5px); }
+.compact-stock-dialog { display:flex;flex-direction:column;width:min(580px,100%);max-height:92vh;max-height:92dvh;min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:20px;background:var(--card,#111827);color:var(--text);box-shadow:0 25px 80px rgba(0,0,0,.5); }
+.compact-stock-dialog>header { display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border); }
+.compact-stock-dialog>header h2 { margin:0;font-size:20px; }
+.compact-stock-dialog>header button { flex:0 0 38px;min-height:38px;width:38px;border:1px solid var(--border);border-radius:10px;background:var(--ghost,#334155);color:var(--text);font-size:20px;cursor:pointer; }
+.compact-stock-scroll { overflow:auto;min-height:0;padding:16px 18px;overscroll-behavior:contain; }
+#compactStockName { display:block;overflow-wrap:anywhere;font-size:16px;line-height:1.4; }
+#compactStockVehicle { font-size:13px;color:var(--muted);line-height:1.4;margin-top:4px;overflow-wrap:anywhere; }
+#compactStockHelp { font-size:13px;line-height:1.45;margin:10px 0 14px; }
+.compact-stock-tools { display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px; }
+.compact-stock-tools .btn { width:auto;min-height:38px;padding:8px 10px;font-size:12px; }
+.compact-stock-location-list { display:grid;gap:9px; }
+.compact-location-row { display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;padding:11px;border:1px solid var(--border);border-left:3px solid var(--stock-state-border);border-radius:12px;background:var(--stock-state-tint); }
+.compact-location-row.is-selected { box-shadow:0 0 0 2px var(--primary); }
+.compact-location-choice { display:flex;align-items:flex-start;gap:10px;flex:1 1 230px;min-width:0;margin:0;color:var(--text);cursor:pointer; }
+.compact-location-choice input { flex:0 0 20px;width:20px;height:20px;min-height:0;margin:2px 0 0;padding:0;accent-color:var(--primary); }
+.compact-location-choice>span { display:block;min-width:0;overflow-wrap:anywhere; }
+.compact-location-choice strong { display:block;font-size:14px;line-height:1.4; }
+.compact-location-choice small { display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.5; }
+.compact-location-remove { width:auto;min-height:34px;padding:6px 9px;border:1px solid #ef444488;border-radius:9px;background:#ef444411;color:var(--danger,#ef4444);font-size:12px;cursor:pointer; }
+.compact-stock-footer { padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);background:var(--card,#111827); }
+.compact-stock-quantity { display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center; }
+.compact-stock-quantity label { display:flex;align-items:center;gap:10px;min-width:0;margin:0;font-size:13px; }
+.compact-stock-quantity input { flex:1;min-width:0;min-height:44px;padding:9px;text-align:center;font-size:16px; }
+.compact-stock-quantity button { width:44px;min-height:44px;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--ghost,#334155);color:var(--text);font-size:22px;cursor:pointer; }
+#compactStockMessage { margin:7px 0;color:#f87171;font-size:13px;line-height:1.45;overflow-wrap:anywhere; }
+#compactStockMessage:empty { display:none; }
+.compact-stock-footer>.btn { display:block;width:100%;min-height:46px;margin-top:10px; }
+body.compact-stock-open { overflow:hidden; }
+.compact-stock-modal button:focus-visible,.compact-stock-card button:focus-visible { outline:3px solid var(--primary);outline-offset:2px; }
+
+@media(max-width:700px) {
+  .garage-compact-ui .app-shell { width:calc(100% - 16px)!important;margin-top:8px!important;min-width:0; }
+  .garage-compact-ui .app-shell .topbar { gap:9px!important;padding:10px!important;margin-bottom:9px!important; }
+  .garage-compact-ui .topbar .app-logo { width:36px!important;height:36px!important;border-radius:10px!important;padding:4px!important; }
+  .garage-compact-ui .topbar .brand-wrap { gap:8px;align-items:center; }
+  .garage-compact-ui .topbar h1 { font-size:19px!important;line-height:1.2; }
+  .garage-compact-ui .topbar .flow-subtitle,.garage-compact-ui .topbar .flow-route-row { display:none!important; }
+  .garage-compact-ui .app-shell .top-actions { display:flex!important;flex-direction:row!important;align-items:center;flex-wrap:wrap!important;gap:6px!important; }
+  .garage-compact-ui .top-actions .user-pill { flex:1 1 100%;min-width:0;width:auto!important;min-height:32px;padding:6px 9px!important;font-size:12px; }
+  .garage-compact-ui .top-actions .btn { flex:1 1 0;min-width:0;width:auto!important;min-height:36px;padding:8px 6px!important;font-size:12px!important; }
+  .garage-compact-ui .top-nav { margin-bottom:10px!important;gap:6px!important;padding-top:5px!important;padding-bottom:5px!important; }
+  .garage-compact-ui .top-nav button { min-height:38px;padding:8px 10px!important;font-size:12px!important;border-radius:10px!important; }
+  .garage-compact-ui .stats-grid.stats-grid-4 { gap:6px!important;margin-bottom:10px!important; }
+  .garage-compact-ui .stats-grid.stats-grid-4 .stat-card { gap:5px!important;padding:10px 6px!important;margin-bottom:0!important;border-radius:12px!important; }
+  .garage-compact-ui .stats-grid.stats-grid-4 .stat-label { display:block;font-size:10.5px!important;line-height:1.25;white-space:normal;letter-spacing:-.15px; }
+  .garage-compact-ui .stats-grid.stats-grid-4 .stat-card strong { margin-top:auto;font-size:20px!important;line-height:1.15;letter-spacing:-.6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+  .garage-compact-ui #page-operation>.card { min-width:0;padding:11px!important;border-radius:15px; }
+  .garage-compact-ui #page-operation .section-head { display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px;margin-bottom:10px; }
+  .garage-compact-ui #page-operation .section-head>div { flex:1;min-width:0; }
+  .garage-compact-ui #page-operation .section-head h2 { margin:0;font-size:16px; }
+  .garage-compact-ui #page-operation .section-head p { display:none; }
+  .garage-compact-ui #page-operation .section-head>.btn { flex:0 0 auto;width:auto!important;max-width:110px;min-height:34px;padding:7px 9px;font-size:11px; }
+  .garage-compact-ui #page-operation .operation-filter-grid { display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin-bottom:8px!important; }
+  .garage-compact-ui #page-operation .operation-filter-grid>div { min-width:0!important; }
+  .garage-compact-ui #page-operation .operation-filter-grid>div:last-child { grid-column:1/-1; }
+  .garage-compact-ui #page-operation .operation-filter-grid label { font-size:12px;margin-bottom:5px; }
+  .garage-compact-ui #page-operation .operation-filter-grid select { width:100%!important;min-width:0!important;max-width:100%;min-height:42px;padding:9px 7px;font-size:13px; }
+  .garage-compact-ui #page-operation .operation-search-tools { display:grid!important;grid-template-columns:minmax(0,1fr) 42px 42px!important;gap:6px!important;width:100%!important;min-width:0!important; }
+  .garage-compact-ui #page-operation #operationSearchInput { min-width:0!important;width:100%!important;min-height:44px;padding:10px;font-size:16px!important; }
+  .garage-compact-ui #page-operation .search-tool-btn { min-width:0!important;width:42px!important;height:44px!important;padding:10px!important;border-radius:11px!important; }
+  .garage-compact-ui #page-operation .operation-hint { margin:6px 0 10px!important; }
+  .garage-compact-ui #operationResultBox { grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important; }
+  .garage-compact-ui .compact-stock-card { min-height:215px;padding:9px;gap:6px;border-radius:13px; }
+  .compact-stock-heading { grid-template-columns:32px minmax(0,1fr) 25px;gap:5px; }
+  .compact-stock-photo { width:32px;height:34px;border-radius:8px; }
+  .compact-stock-photo.is-empty { font-size:18px; }
+  .compact-stock-settings { width:25px;min-height:30px;font-size:18px;border-radius:8px; }
+  .compact-stock-name { font-size:11.5px;line-height:1.3; }
+  .compact-stock-vehicle { font-size:12px;line-height:1.3; }
+  .compact-stock-variant,.compact-stock-locations { font-size:11px;line-height:1.35; }
+  .compact-stock-bottom { gap:5px; }
+  .compact-stock-availability { font-size:10px; }
+  .compact-stock-availability strong { font-size:15px; }
+  .garage-compact-ui #page-operation .compact-stock-card .operation-price-line { font-size:11px!important; }
+  .garage-compact-ui .compact-stock-actions .btn { min-height:38px;padding:8px 3px!important;font-size:11px!important; }
+  .compact-stock-actions { gap:5px; }
+  .compact-stock-modal { padding:9px; }
+  .compact-stock-dialog { max-height:94vh;max-height:94dvh;border-radius:16px; }
+  .compact-stock-dialog>header { padding:12px; }
+  .compact-stock-scroll { padding:12px; }
+  .compact-stock-footer { padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px)); }
+}
+@media(max-width:350px) {
+  .garage-compact-ui .stats-grid.stats-grid-4 { gap:4px!important; }
+  .garage-compact-ui .stats-grid.stats-grid-4 .stat-card { padding:9px 4px!important; }
+  .garage-compact-ui .stats-grid.stats-grid-4 .stat-label { font-size:10.5px!important; }
+  .garage-compact-ui .stats-grid.stats-grid-4 .stat-card strong { font-size:18px!important; }
+  .garage-compact-ui .compact-stock-card { padding:7px; }
+  .compact-stock-heading { grid-template-columns:28px minmax(0,1fr) 22px;gap:4px; }
+  .compact-stock-photo { width:28px;height:30px; }
+  .compact-stock-settings { width:22px;min-height:28px;font-size:17px; }
+}
