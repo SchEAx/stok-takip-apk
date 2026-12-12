@@ -2,13 +2,13 @@
 
 <html lang="tr">
 <head>
-<meta name="garage-build-version" content="16.33">
+<meta name="garage-build-version" content="16.34">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta charset="utf-8"/>
-  <script src="tr-uppercase.js?v=16.33"></script>
-  <script src="js/category-access.js?v=16.33"></script>
+  <script src="tr-uppercase.js?v=16.34"></script>
+  <script src="js/category-access.js?v=16.34"></script>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>GarageFlow · Stok</title>
 <meta content="#111827" name="theme-color"/>
@@ -27,16 +27,17 @@
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="Garage Stok" name="apple-mobile-web-app-title"/>
-<link href="manifest.webmanifest?v=16.33" rel="manifest"/>
-<link href="style.css?v=16.33" rel="stylesheet"/>
-<link href="operation-compact.css?v=16.33" rel="stylesheet"/>
+<link href="manifest.webmanifest?v=16.34" rel="manifest"/>
+<link href="style.css?v=16.34" rel="stylesheet"/>
+<link href="operation-compact.css?v=16.34" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js"></script>
+  <link rel="stylesheet" href="owner-offline.css?v=16.34" />
 </head>
 <body>
 <div class="powered-badge">GarageFlow · <span>GPT</span> &amp; <b>SchEAx</b></div>
 <div class="login-overlay" id="loginOverlay">
-<div class="login-card">
+<form id="garageLoginForm" class="login-card" method="post" autocomplete="on" novalidate>
 <div class="login-logo-row">
 <img alt="Logo" onerror="this.style.display='none'" src="./logo.png"/>
 <div>
@@ -45,11 +46,11 @@
 </div>
 </div>
 <label>Kullanıcı adı</label>
-<input autocomplete="username" id="loginStaffSelect" placeholder="Örn: film.usta" type="text"/>
+<input autocomplete="username" name="username" id="loginStaffSelect" placeholder="Örn: film.usta" type="text"/>
 <label>Şifre</label>
-<input autocomplete="current-password" id="loginPasswordInput" placeholder="Şifreni gir" type="password"/>
+<input autocomplete="current-password" name="password" id="loginPasswordInput" placeholder="Şifreni gir" type="password"/>
 <button class="btn primary full-btn" id="loginBtn" type="button">Giriş Yap</button>
-</div>
+</form>
 </div>
 <div class="app-shell locked" id="appShell">
 <header class="topbar">
@@ -1020,30 +1021,32 @@ LED" rows="8"></textarea>
 <datalist id="carTypeList"></datalist>
 <datalist id="vehicleYearList"></datalist>
 <datalist id="locationList"></datalist>
-<script>window.GARAGE_BUILD_VERSION = "16.33";</script>
-<script>console.info("[GarageFlow] HTML build 16.33 · İşlem araması ana alanlar · yıl eşleşmesi kapalı");</script>
-<script src="hub-sso.js?v=16.33"></script>
-<script src="js/core.js?v=16.33"></script>
-<script src="js/product-pricing.js?v=16.33"></script>
-<script src="js/inventory.js?v=16.33"></script>
-<script src="js/sales-dashboard.js?v=16.33"></script>
-<script src="js/staff.js?v=16.33"></script>
-<script src="js/sales.js?v=16.33"></script>
-<script src="js/requests.js?v=16.33"></script>
-<script src="js/surveys.js?v=16.33"></script>
-<script src="js/management.js?v=16.33"></script>
-<script src="js/purchasing.js?v=16.33"></script>
-<script src="js/navigation.js?v=16.33"></script>
-<script src="js/reports.js?v=16.33"></script>
-<script src="js/migration-api.js?v=16.33"></script>
-<script src="js/category-permissions.js?v=16.33"></script>
-<script src="js/product-locations.js?v=16.33"></script>
-<script src="js/reservations.js?v=16.33"></script>
-<script src="js/search-tools.js?v=16.33"></script>
-<script src="js/events.js?v=16.33"></script>
-<script src="js/excel.js?v=16.33"></script>
-<script src="js/migration-excel.js?v=16.33"></script>
-<script src="js/operation-compact.js?v=16.33"></script>
-<script src="app.js?v=16.33"></script>
+<script>window.GARAGE_BUILD_VERSION = "16.34";</script>
+<script>console.info("[GarageFlow] HTML build 16.34 · İşlem araması ana alanlar · yıl eşleşmesi kapalı");</script>
+<script src="hub-sso.js?v=16.34"></script>
+<script src="device-session.js?v=16.34"></script>
+<script src="owner-offline.js?v=16.34"></script>
+<script src="js/core.js?v=16.34"></script>
+<script src="js/product-pricing.js?v=16.34"></script>
+<script src="js/inventory.js?v=16.34"></script>
+<script src="js/sales-dashboard.js?v=16.34"></script>
+<script src="js/staff.js?v=16.34"></script>
+<script src="js/sales.js?v=16.34"></script>
+<script src="js/requests.js?v=16.34"></script>
+<script src="js/surveys.js?v=16.34"></script>
+<script src="js/management.js?v=16.34"></script>
+<script src="js/purchasing.js?v=16.34"></script>
+<script src="js/navigation.js?v=16.34"></script>
+<script src="js/reports.js?v=16.34"></script>
+<script src="js/migration-api.js?v=16.34"></script>
+<script src="js/category-permissions.js?v=16.34"></script>
+<script src="js/product-locations.js?v=16.34"></script>
+<script src="js/reservations.js?v=16.34"></script>
+<script src="js/search-tools.js?v=16.34"></script>
+<script src="js/events.js?v=16.34"></script>
+<script src="js/excel.js?v=16.34"></script>
+<script src="js/migration-excel.js?v=16.34"></script>
+<script src="js/operation-compact.js?v=16.34"></script>
+<script src="app.js?v=16.34"></script>
 </body>
 </html>

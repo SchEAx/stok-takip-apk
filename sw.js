@@ -1,36 +1,36 @@
-const CACHE_NAME = "garage-stock-16-33";
+const CACHE_NAME = "garage-stock-16-34";
 
-const ASSETS = [
-  "./operation-compact.css?v=16.33",
-  "./js/operation-compact.js?v=16.33",
-  "./js/category-access.js?v=16.33",
-  "./js/category-permissions.js?v=16.33",
-  "./tr-uppercase.js?v=16.33",
+const ASSETS = ["./device-session.js?v=16.34","./owner-offline.js?v=16.34","./owner-offline.css?v=16.34",
+  "./operation-compact.css?v=16.34",
+  "./js/operation-compact.js?v=16.34",
+  "./js/category-access.js?v=16.34",
+  "./js/category-permissions.js?v=16.34",
+  "./tr-uppercase.js?v=16.34",
   "./",
   "./index.html",
-  "./style.css?v=16.33",
-  "./hub-sso.js?v=16.33",
-  "./js/core.js?v=16.33",
-  "./js/product-pricing.js?v=16.33",
-  "./js/inventory.js?v=16.33",
-  "./js/sales-dashboard.js?v=16.33",
-  "./js/staff.js?v=16.33",
-  "./js/sales.js?v=16.33",
-  "./js/requests.js?v=16.33",
-  "./js/surveys.js?v=16.33",
-  "./js/management.js?v=16.33",
-  "./js/purchasing.js?v=16.33",
-  "./js/navigation.js?v=16.33",
-  "./js/reports.js?v=16.33",
-  "./js/migration-api.js?v=16.33",
-  "./js/product-locations.js?v=16.33",
-  "./js/reservations.js?v=16.33",
-  "./js/search-tools.js?v=16.33",
-  "./js/events.js?v=16.33",
-  "./js/excel.js?v=16.33",
-  "./js/migration-excel.js?v=16.33",
-  "./app.js?v=16.33",
-  "./manifest.webmanifest?v=16.33",
+  "./style.css?v=16.34",
+  "./hub-sso.js?v=16.34",
+  "./js/core.js?v=16.34",
+  "./js/product-pricing.js?v=16.34",
+  "./js/inventory.js?v=16.34",
+  "./js/sales-dashboard.js?v=16.34",
+  "./js/staff.js?v=16.34",
+  "./js/sales.js?v=16.34",
+  "./js/requests.js?v=16.34",
+  "./js/surveys.js?v=16.34",
+  "./js/management.js?v=16.34",
+  "./js/purchasing.js?v=16.34",
+  "./js/navigation.js?v=16.34",
+  "./js/reports.js?v=16.34",
+  "./js/migration-api.js?v=16.34",
+  "./js/product-locations.js?v=16.34",
+  "./js/reservations.js?v=16.34",
+  "./js/search-tools.js?v=16.34",
+  "./js/events.js?v=16.34",
+  "./js/excel.js?v=16.34",
+  "./js/migration-excel.js?v=16.34",
+  "./app.js?v=16.34",
+  "./manifest.webmanifest?v=16.34",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
@@ -79,6 +79,9 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+  if(request.destination==='image'){
+    event.respondWith(fetch(request).then(async response=>{if(response.ok||response.type==='opaque')return response;return await caches.match(request)||response;}).catch(async error=>{const cached=await caches.match(request);if(cached)return cached;throw error;}));return;
+  }
 
   // API ve sürüm dosyası daima canlı ağdan.
   if (

@@ -127,7 +127,7 @@ if (el.printLastSaleBtn) el.printLastSaleBtn.addEventListener("click", printLast
 if (el.cancelLastSaleBtn) el.cancelLastSaleBtn.addEventListener("click", cancelLastQuickSale);
 if (el.currentStaffSelect) el.currentStaffSelect.addEventListener("change", (e) => setCurrentStaff(e.target.value));
 if (el.loginBtn) el.loginBtn.addEventListener("click", loginWithSelectedStaff);
-if (el.loginPasswordInput) el.loginPasswordInput.addEventListener("keydown", (e) => { if (e.key === "Enter") loginWithSelectedStaff(); });
+if (el.loginPasswordInput) el.loginPasswordInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); loginWithSelectedStaff(); } });
 if (el.logoutBtn) el.logoutBtn.addEventListener("click", logoutCurrentUser);
 if (el.reportSearchInput) el.reportSearchInput.addEventListener("input", renderReports);
 if (el.criticalSearchInput) el.criticalSearchInput.addEventListener("input", renderCriticalStock);
@@ -167,3 +167,5 @@ async function heartbeatCurrentUser() {
 }
 setInterval(heartbeatCurrentUser, 30000);
 heartbeatCurrentUser();
+
+document.getElementById("garageLoginForm").addEventListener("submit",event=>{event.preventDefault();loginWithSelectedStaff();});

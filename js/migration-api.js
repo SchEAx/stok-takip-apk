@@ -13,10 +13,16 @@ function setMigrationToken(token) {
     else localStorage.removeItem(MIGRATION_TOKEN_KEY);
   } catch {}
 }
+const garageDeviceSession=window.createRememberDeviceSession({kind:'garageflow',apiBase:MIGRATION_API_BASE,deviceKey:'garage_device_id_v1',getAccess:migrationToken,setAccess:setMigrationToken});
+const garageOwnerOffline=window.createOwnerOfflineCopy({kind:'garageflow',session:garageDeviceSession,apiBase:MIGRATION_API_BASE,allowEdit:true});
 async function apiFetch(path, options = {}) {
+  if(!path.startsWith('/api/auth/login')){
+    try{await garageDeviceSession.ensure();}
+    catch(error){if([401,403].includes(error.status))await garageOwnerOffline.lock().catch(console.warn);else await garageOwnerOffline.openIfAvailable().catch(console.warn);throw error;}
+  }
   const token = migrationToken();
   const method = String(options.method || "GET").toUpperCase();
-  const headers = { ...(options.headers || {}) };
+  const headers = { "X-Device-Id": encodeURIComponent(garageDeviceSession.id()), ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const bodyIsRaw =
@@ -35,12 +41,14 @@ async function apiFetch(path, options = {}) {
       ? options.body
       : JSON.stringify(options.body);
 
-  const response = await fetch(MIGRATION_API_BASE + path, {
+  let response;
+  try { response = await fetch(MIGRATION_API_BASE + path, {
     method,
     headers,
     body: requestBody,
     cache: "no-store"
-  });
+  }); }catch(error){await garageOwnerOffline.openIfAvailable().catch(console.warn);throw error;}
+  if(response.status>=500)await garageOwnerOffline.openIfAvailable().catch(console.warn);
 
   const raw = await response.text();
   let payload = {};
@@ -49,7 +57,9 @@ async function apiFetch(path, options = {}) {
     catch { payload = { message: raw }; }
   }
 
-  if (response.status === 401) {
+  if (response.status === 401 && !path.startsWith('/api/auth/login')) {
+    garageDeviceSession.clear();
+    await garageOwnerOffline.lock().catch(console.warn);
     setMigrationToken("");
     state.currentUser = null;
     showLogin();
@@ -59,6 +69,7 @@ async function apiFetch(path, options = {}) {
     error.status = response.status;
     throw error;
   }
+  if(method!=="GET"&&!path.startsWith("/api/auth/"))garageOwnerOffline.afterMutation();
   return payload;
 }
 
@@ -114,6 +125,7 @@ loadAuthenticatedProfile = async function() {
   localStorage.setItem(STAFF_STORE_KEY, JSON.stringify([profile]));
   localStorage.setItem(CURRENT_STAFF_STORE_KEY, profile.name);
   state.currentUser = profile;
+  await garageOwnerOffline.onAuthenticated({...u,id:u.id}).catch(console.warn);
   return profile;
 };
 
@@ -123,11 +135,14 @@ loginWithSelectedStaff = async function() {
   if (!username || !password) return showToast("Kullanıcı adı ve şifre gerekli", true);
   try {
     setLoading(true);
+    await garageOwnerOffline.lock().catch(console.warn);
+    await garageDeviceSession.logout();
     // login endpointi token istemez; geçici eski tokenı çağrıdan önce temizle.
     setMigrationToken("");
     const payload = await apiFetch("/api/auth/login", { method: "POST", body: { username, password } });
     if (!payload.token) throw new Error("API token döndürmedi");
     setMigrationToken(payload.token);
+    await garageDeviceSession.remember().catch(error=>console.warn('Cihaz oturumu:',error.status||error.message));
     const staff = await loadAuthenticatedProfile();
     await Promise.all([loadRolePermissionsFromServer(), loadStaffListFromServer()]);
     if (el.loginPasswordInput) el.loginPasswordInput.value = "";
@@ -138,23 +153,36 @@ loginWithSelectedStaff = async function() {
     showToast(`Hoş geldin ${staff.name} ✅`);
     await Promise.all([loadDashboardStats(), loadMovements(), loadOperationFilterOptions()]);
   } catch (err) {
-    setMigrationToken("");
+    if(!garageDeviceSession.has())setMigrationToken("");
+    else if(![401,403].includes(err.status))window.showDeviceConnectionRetry({retry:()=>location.reload(),changeAccount:async()=>{garageDeviceSession.clear();await garageOwnerOffline.lock();showLogin();}});
     showToast(err?.message || "Giriş yapılamadı", true);
   } finally { setLoading(false); }
 };
 
 initAuthGate = async function() {
   const hubToken = await window.GarageHubSSO?.waitForToken();
-  if (hubToken) setMigrationToken(hubToken);
-  if (!migrationToken()) { showLogin(); return false; }
+  if(hubToken){
+    const subject=token=>{try{return JSON.parse(atob(String(token).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||'';}catch{return '';}};
+    if(garageDeviceSession.has()&&(!subject(hubToken)||subject(hubToken)!==subject(migrationToken()))){await garageOwnerOffline.lock().catch(console.warn);await garageDeviceSession.logout();}
+    setMigrationToken(hubToken);
+  }
+  if (!migrationToken() && !garageDeviceSession.has()) { showLogin(); return false; }
   try {
+    if(garageDeviceSession.has())await garageDeviceSession.refresh();
     await loadAuthenticatedProfile();
+    await garageDeviceSession.remember().catch(error=>console.warn('Cihaz oturumu:',error.status||error.message));
+    if(garageDeviceSession.has())await loadAuthenticatedProfile();
     await Promise.all([loadRolePermissionsFromServer(), loadStaffListFromServer()]);
     hideLogin(); updateUserPill(); applyRoleVisibility();
     return true;
   } catch (err) {
     console.warn("Migration-test oturumu açılamadı:", err?.message || err);
-    setMigrationToken("");
+    if([401,403].includes(err.status)){
+      garageDeviceSession.clear();await garageOwnerOffline.lock().catch(console.warn);
+    }else{
+      if(await garageOwnerOffline.openIfAvailable().catch(()=>false))return false;
+      if(garageDeviceSession.has())window.showDeviceConnectionRetry({retry:()=>location.reload(),changeAccount:async()=>{garageDeviceSession.clear();await garageOwnerOffline.lock();showLogin();}});
+    }
     state.currentUser = null;
     showLogin();
     return false;
@@ -164,6 +192,8 @@ initAuthGate = async function() {
 window.logoutCurrentUser = async function() {
   const staff = currentStaff();
   await logActivity("logout", `${staff.name} migration-test çıkış yaptı`, "staff", staff.name).catch(() => {});
+  await garageDeviceSession.logout();
+  await garageOwnerOffline.lock().catch(console.warn);
   setMigrationToken("");
   localStorage.removeItem(SESSION_STORE_KEY);
   localStorage.removeItem(CURRENT_STAFF_STORE_KEY);
@@ -2326,3 +2356,10 @@ window.renderPlateHistory = async function() {
     showToast(err?.message || "Plaka geçmişi alınamadı", true);
   }
 };
+
+window.addEventListener('owner-offline-synced',async event=>{
+ if(event.detail?.kind!=='garageflow'||!state.currentUser)return;
+ state.operationCacheKey='';state.operationFilterOptionsLoaded=false;
+ await Promise.allSettled([loadDashboardStats(),loadMovements(),loadOperationFilterOptions()]);
+ if(typeof queryOperationProducts==='function')await queryOperationProducts().catch(console.warn);
+});
