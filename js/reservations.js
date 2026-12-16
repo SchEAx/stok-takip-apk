@@ -264,31 +264,40 @@ async function loadMyReservations() {
   } finally { if(seq===s.sequence) s.loading=false; }
 }
 
+// The queue and the product picker cancel one specific open sale reservation.
+// The quantity is the remaining balance of that row, never the stock form's input.
+async function cancelOpenReservation(row, isCurrent) {
+  const quantity=Number(row?.remaining_quantity);
+  const account=state.currentUser;
+  if(!account || !row?.id || !Number.isSafeInteger(quantity) || quantity<1 || !userActionAllowed('stockOut')) return false;
+  const ok=await appConfirm(`${row.product_name || row.category} · ${row.location || 'Raf belirtilmedi'}\nAyıran: ${row.created_by} · ${manualReservationDate(row.created_at)}\nBekleyen ${quantity} adet iptal edilsin mi?`,
+    {title:'Rezerveyi iptal et',okText:'Evet, iptal et',cancelText:'Vazgeç',danger:true});
+  if(!ok || !isCurrent() || state.currentUser!==account || !userActionAllowed('stockOut')) return false;
+  const data={reservation_id:row.id,quantity};
+  const payload={...data, request_id:manualPendingId(data)};
+  try { await apiFetch('/api/kolay/cancel',{method:'POST',body:payload}); }
+  catch(err) { if([400,403,404,409].includes(err.status)) clearManualPending(data); throw err; }
+  clearManualPending(data);
+  if(!isCurrent() || state.currentUser!==account) return false;
+  state.operationCacheKey='';
+  showToast(`${quantity} adet yeniden kullanılabilir.`);
+  return true;
+}
+
 window.cancelOneReservation = async function(id) {
   const s=manualReservationState;
   const row=s.rows.find(r=>r.id===id);
-  const quantity=Number(row?.remaining_quantity);
-  if(s.busy||s.loading||!row||!Number.isSafeInteger(quantity)||quantity<1||!userActionAllowed('stockOut')) return;
+  if(s.busy||s.loading||!row) return;
   const seq=s.sequence;
   s.busy=true;
   let submitted=false;
   const wasAdmin=currentStaff().role==='admin';
   const keep=new Map(s.selected);
   try {
-    const ok=await appConfirm(`${row.product_name || row.category} · ${row.location || 'Raf belirtilmedi'}\nAyıran: ${row.created_by}\nBekleyen ${quantity} adet iptal edilsin mi?`,
-      {title:'Rezerveyi iptal et',okText:'Evet, iptal et',cancelText:'Vazgeç',danger:true});
-    if(!ok||s.sequence!==seq) return;
-    const data={reservation_id:id,quantity};
-    const payload={...data, request_id:manualPendingId(data)};
-    submitted=true;
-    try { await apiFetch('/api/kolay/cancel',{method:'POST',body:payload}); }
-    catch(err) { if([400,403,404,409].includes(err.status)) clearManualPending(data); throw err; }
-    clearManualPending(data);
-    if(s.sequence!==seq) return;
-    state.operationCacheKey='';
-    showToast(`${quantity} adet yeniden kullanılabilir.`);
+    submitted=await cancelOpenReservation(row,()=>s.sequence===seq);
+    if(!submitted) return;
     await Promise.allSettled([refreshMigrationProductState(row.product_id),loadDashboardStats(),loadMovements()]);
-  } catch(err) { showToast(err.message || 'Listeyi yenileyip kontrol et.',true); }
+  } catch(err) { submitted=true; showToast(err.message || 'Listeyi yenileyip kontrol et.',true); }
   finally {
     s.busy=false;
     if(submitted && s.sequence===seq) {

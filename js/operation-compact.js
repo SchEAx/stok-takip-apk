@@ -1,4 +1,4 @@
-/* GarageFlow v16.33 — compact product grid and location picker.
+/* GarageFlow — compact product grid and location picker.
  * Stock, reservation, permission and archive writes use the existing handlers.
  */
 (function () {
@@ -8,12 +8,13 @@
   const picker = {
     open: false, mode: 'giris', anchorId: '', products: [], selectedId: '',
     quantities: {}, sequence: 0, busy: false, loading: false, child: false,
-    returnFocus: null, permissions: {}, error: ''
+    returnFocus: null, permissions: {}, error: '', cancelRows: []
   };
   const canEdit = () => ['admin', 'depo'].includes(currentStaff().role);
   const rowsInState = () => [...(state.operationResults || []), ...(state.products || []), ...(state.movementResults || [])];
   const productLabel = product => [product.productBrand, product.category].filter(Boolean).join(' ') || product.name || 'Ürün';
   const available = product => Number(product.stock || 0) - Number(product.reserved || 0);
+  const usableRack = product => available(product) > 0 || Number(product.reserved) > 0;
   const isVisible = id => byId(id) && !byId(id).classList.contains('hidden');
   const hasChild = () => picker.child || isVisible('productLocationModal') || isVisible('appConfirmOverlay') || document.body.classList.contains('image-modal-open');
   const actionAllowed = () => picker.mode === 'edit' ? canEdit() : userActionAllowed(picker.mode === 'giris' ? 'stockIn' : 'stockOut');
@@ -57,7 +58,7 @@
           ${compactPrice(product, group.members)}
           <div class="compact-stock-actions">
             ${userActionAllowed('stockIn') ? `<button class="btn success" type="button" data-stock-open="giris" data-product-id="${h(product.id)}">Giriş</button>` : ''}
-            ${userActionAllowed('stockOut') ? `<button class="btn danger" type="button" data-stock-open="cikis" data-product-id="${h(product.id)}" ${count > 0 ? '' : 'disabled'}>Rezerve</button>` : ''}
+            ${userActionAllowed('stockOut') ? `<button class="btn danger" type="button" data-stock-open="cikis" data-product-id="${h(product.id)}" ${count > 0 || group.totalReserved > 0 ? '' : 'disabled'}>${count <= 0 && group.totalReserved > 0 ? 'Rezerveler' : 'Rezerve'}</button>` : ''}
           </div>
         </div>
       </article>`;
@@ -81,17 +82,20 @@
 
   function rememberProducts(products, anchor) {
     applyProductLocationResult(products, anchor);
+    const initial = !picker.products.length;
     picker.products = products.map(mapProduct).filter(product => canAccessCategory(product.category));
     const ids = new Set(picker.products.map(product => String(product.id)));
     if (!ids.has(picker.anchorId)) picker.anchorId = String(picker.products[0]?.id || '');
-    if (!ids.has(picker.selectedId) || (picker.mode === 'cikis' && available(picker.products.find(product=>String(product.id)===picker.selectedId) || {}) <= 0)) {
-      const first = picker.mode === 'cikis' ? picker.products.find(product => available(product) > 0) : picker.products[0];
+    const selected = picker.products.find(product => String(product.id) === picker.selectedId);
+    if (!selected || (picker.mode === 'cikis' && (!usableRack(selected) || (initial && available(selected) <= 0)))) {
+      const first = picker.mode === 'cikis' ? picker.products.find(product => available(product) > 0) || picker.products.find(usableRack) : picker.products[0];
       picker.selectedId = String(first?.id || picker.products[0]?.id || '');
     }
   }
 
   async function refreshPicker(sequence = picker.sequence) {
     if (!picker.open || !picker.anchorId) return;
+    picker.cancelRows = [];
     picker.loading = true;
     renderPicker();
     try {
@@ -112,6 +116,68 @@
     }
   }
 
+  function cancellationTools(product, disabled) {
+    if (picker.mode !== 'cikis' || !(product.reserved > 0) || !actionAllowed()) return '';
+    const button = (label, id) => `<button type="button" class="compact-cancel-btn" data-stock-cancel="${h(product.id)}" ${id ? `data-reservation-id="${h(id)}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`;
+    if (!picker.cancelRows.length) return button('↶ Rezerveyi iptal et');
+    return `<div class="compact-cancel-list" role="group" aria-label="Bu raftaki açık rezerveler">
+      <div><strong>Hangi rezerve?</strong>${button('Listeyi kapat')}</div>
+      ${picker.cancelRows.map(row => `<div>
+        <span><strong>${Number(row.remaining_quantity)} adet · ${h(row.created_by)}</strong><small>${h(manualReservationDate(row.created_at))}</small></span>
+        ${button('İptal et', row.id)}
+      </div>`).join('')}
+    </div>`;
+  }
+
+  async function cancelFromPicker(rackId, reservationId) {
+    if (!picker.open || picker.mode !== 'cikis' || picker.busy || picker.loading || picker.child || rackId !== picker.selectedId) return;
+    const product = picker.products.find(p => String(p.id) === rackId);
+    if (!product || !(product.reserved > 0) || !actionAllowed() || !canAccessCategory(product.category)) return;
+    if (!reservationId && picker.cancelRows.length) {
+      picker.cancelRows = [];
+      renderPicker();
+      byId('compactStockLocations').querySelector('[data-stock-cancel]')?.focus();
+      return;
+    }
+    const seq = picker.sequence, account = state.currentUser;
+    const isCurrent = () => picker.open && picker.sequence === seq && picker.selectedId === rackId && !!account && state.currentUser === account;
+    setError('');
+    setBusy(true);
+    let row;
+    try {
+      if (reservationId) {
+        row = picker.cancelRows.find(r => r.id === reservationId && String(r.product_id) === rackId);
+        if (!row) return;
+      } else {
+        // Only fetch on demand. A stock row is a specific shelf, even if the barcode is shared.
+        const {reservations} = await apiFetch('/api/kolay/reservations');
+        if (!isCurrent()) return;
+        const rows = reservations.filter(r => String(r.product_id) === rackId && Number(r.remaining_quantity) > 0);
+        if (!rows.length) {
+          await refreshPicker(seq);
+          if (isCurrent()) setError('Bu rafta iptal edilebilir açık satış rezervesi yok.');
+          return;
+        }
+        if (rows.length > 1) { picker.cancelRows = rows; return; }
+        row = rows[0];
+      }
+      if (!await cancelOpenReservation(row, isCurrent)) return;
+      await Promise.allSettled([refreshPicker(seq), loadDashboardStats(), loadMovements()]);
+    } catch (error) {
+      if (!isCurrent()) return;
+      if (row) await refreshPicker(seq);
+      if (isCurrent()) setError(error.message || 'Rezerveler kontrol edilemedi. Yenileyip tekrar dene.');
+    } finally {
+      if (!state.currentUser || state.currentUser !== account) closePicker(true);
+      setBusy(false);
+      if (isCurrent()) {
+        const list = byId('compactStockLocations');
+        const focus = list.querySelector('[data-reservation-id]') || list.querySelector('[data-stock-cancel]') || list.querySelector('input:checked');
+        focus?.focus();
+      }
+    }
+  }
+
   function renderPicker() {
     const modal = byId('compactStockModal');
     if (!modal || !picker.open) return;
@@ -122,7 +188,7 @@
     byId('compactStockVehicle').textContent = first ? [first.carBrand,first.carModel,first.carType,first.vehicleYear].filter(Boolean).join(' · ') : '';
     byId('compactStockHelp').textContent = picker.mode === 'giris'
       ? 'Giriş yapılacak rafı seç, adedi yaz ve işlemi onayla.'
-      : picker.mode === 'cikis' ? 'Ürünün ayrılacağı rafı seç. Rezerve, satış tamamlanana kadar toplam stoğu değiştirmez.'
+      : picker.mode === 'cikis' ? 'Rafı seç. Ürün ayırabilir veya o raftaki bir rezerveyi iptal edebilirsin.'
       : 'Düzenlemek istediğin konumu seç. Ürün bilgileri mevcut düzenleme ekranında açılır.';
     const disabled = picker.busy || picker.loading || picker.child;
     byId('compactStockLocations').innerHTML = picker.loading
@@ -133,9 +199,10 @@
         const archive = canArchiveProductLocation(product,picker.products.length) && picker.permissions.can_archive === true;
         return `<div class="compact-location-row stock-status-${status.key} ${selected ? 'is-selected' : ''}">
           <label class="compact-location-choice">
-            <input type="radio" name="compact-stock-location" value="${h(product.id)}" ${selected ? 'checked' : ''} ${disabled || (picker.mode === 'cikis' && available(product) <= 0) ? 'disabled' : ''}>
+            <input type="radio" name="compact-stock-location" value="${h(product.id)}" ${selected ? 'checked' : ''} ${disabled || (picker.mode === 'cikis' && !usableRack(product)) ? 'disabled' : ''}>
             <span><strong>${h(product.location || 'Konum yok')}</strong><small>Stok: ${Number(product.stock)} · Rezerve: ${Number(product.reserved)} · Kullanılabilir: ${available(product)}</small>${product.barcode ? `<small>Barkod: ${h(product.barcode)}</small>` : ''}${product.note ? `<small>${h(product.note)}</small>` : ''}</span>
           </label>
+          ${selected ? cancellationTools(product, disabled) : ''}
           ${archive ? `<button class="compact-location-remove" type="button" data-stock-archive="${h(product.id)}" ${disabled ? 'disabled' : ''} aria-label="${h(product.location || 'Adsız')} boş konumunu kaldır" title="Boş konumu kaldır">Konumu kaldır</button>` : ''}
         </div>`;
       }).join('') || '<p class="muted">Konumlar alınamadı. Yeniden yükle.</p>';
@@ -143,14 +210,17 @@
     const quantity = byId('compactStockQuantity');
     quantity.value = picker.quantities[picker.selectedId] ?? '1';
     quantity.max = picker.mode === 'cikis' && selected ? String(Math.max(0,available(selected))) : '2147483647';
-    byId('compactStockQuantityRow').classList.toggle('hidden',picker.mode === 'edit');
+    const choosingCancel = picker.cancelRows.length > 0;
+    const noStock = picker.mode === 'cikis' && !!selected && available(selected) < 1;
+    byId('compactStockQuantityRow').classList.toggle('hidden',picker.mode === 'edit' || choosingCancel || noStock);
     const submit = byId('compactStockSubmit');
-    submit.textContent = picker.busy ? 'İşleniyor…' : picker.mode === 'giris' ? 'Giriş yap' : picker.mode === 'cikis' ? 'Rezerve et' : 'Düzenlemeyi aç';
+    submit.textContent = picker.busy ? 'İşleniyor…' : noStock ? 'Kullanılabilir stok yok' : picker.mode === 'giris' ? 'Giriş yap' : picker.mode === 'cikis' ? 'Rezerve et' : 'Düzenlemeyi aç';
     submit.className = 'btn '+(picker.mode === 'giris' ? 'success' : picker.mode === 'cikis' ? 'danger' : 'primary');
-    submit.disabled = disabled || !selected || !actionAllowed() || (picker.mode === 'cikis' && available(selected) < 1);
-    quantity.disabled = disabled;
-    byId('compactStockMinus').disabled = disabled;
-    byId('compactStockPlus').disabled = disabled;
+    submit.classList.toggle('hidden',choosingCancel);
+    submit.disabled = disabled || !selected || !actionAllowed() || noStock || choosingCancel;
+    quantity.disabled = disabled || noStock || choosingCancel;
+    byId('compactStockMinus').disabled = quantity.disabled;
+    byId('compactStockPlus').disabled = quantity.disabled;
     byId('compactStockClose').disabled = picker.busy || picker.child;
     byId('compactStockRefresh').disabled = disabled;
     const add = byId('compactStockAddLocation');
@@ -182,6 +252,7 @@
     if (!force && (picker.busy || picker.child)) return;
     picker.sequence++;
     picker.open = false;
+    picker.cancelRows = [];
     picker.loading = false;
     picker.child = false;
     byId('compactStockModal')?.classList.add('hidden');
@@ -197,7 +268,7 @@
 
   async function submitPicker(event) {
     event.preventDefault();
-    if (!picker.open || picker.busy || picker.loading || picker.child) return;
+    if (!picker.open || picker.busy || picker.loading || picker.child || picker.cancelRows.length) return;
     const product = picker.products.find(row => String(row.id) === picker.selectedId);
     if (!product || !canAccessCategory(product.category) || !actionAllowed()) return setError('Bu ürün / işlem için yetkin yok.');
     if (picker.mode === 'edit') {
@@ -273,8 +344,13 @@
       closePicker();
       assignBarcodeToStockGroup(id);
     });
+    byId('compactStockLocations')?.addEventListener('click',event=>{
+      const button = event.target.closest('[data-stock-cancel]');
+      if (button && !button.disabled) return cancelFromPicker(button.dataset.stockCancel, button.dataset.reservationId);
+    });
     byId('compactStockLocations')?.addEventListener('change',event=>{
       if (picker.busy || picker.loading || picker.child || event.target.name !== 'compact-stock-location') return;
+      picker.cancelRows = [];
       picker.selectedId = String(event.target.value);picker.error = '';renderPicker();
       byId('compactStockLocations').querySelector(`input[value="${CSS.escape(picker.selectedId)}"]`)?.focus();
     });
