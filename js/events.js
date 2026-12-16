@@ -169,3 +169,10 @@ setInterval(heartbeatCurrentUser, 30000);
 heartbeatCurrentUser();
 
 document.getElementById("garageLoginForm").addEventListener("submit",event=>{event.preventDefault();loginWithSelectedStaff();});
+
+document.getElementById('stockSearchForm').addEventListener('submit', event => {
+  event.preventDefault();
+  el.operationSearchInput.blur();
+  renderOperationResults();
+});
+document.getElementById('changePasswordForm').addEventListener('submit', event => event.preventDefault());

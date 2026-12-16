@@ -2,13 +2,13 @@
 
 <html lang="tr">
 <head>
-<meta name="garage-build-version" content="16.34">
+<meta name="garage-build-version" content="16.35">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta charset="utf-8"/>
-  <script src="tr-uppercase.js?v=16.34"></script>
-  <script src="js/category-access.js?v=16.34"></script>
+  <script src="tr-uppercase.js?v=16.35"></script>
+  <script src="js/category-access.js?v=16.35"></script>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>GarageFlow · Stok</title>
 <meta content="#111827" name="theme-color"/>
@@ -27,12 +27,12 @@
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="Garage Stok" name="apple-mobile-web-app-title"/>
-<link href="manifest.webmanifest?v=16.34" rel="manifest"/>
-<link href="style.css?v=16.34" rel="stylesheet"/>
-<link href="operation-compact.css?v=16.34" rel="stylesheet"/>
+<link href="manifest.webmanifest?v=16.35" rel="manifest"/>
+<link href="style.css?v=16.35" rel="stylesheet"/>
+<link href="operation-compact.css?v=16.35" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js"></script>
-  <link rel="stylesheet" href="owner-offline.css?v=16.34" />
+  <link rel="stylesheet" href="owner-offline.css?v=16.35" />
 </head>
 <body>
 <div class="powered-badge">GarageFlow · <span>GPT</span> &amp; <b>SchEAx</b></div>
@@ -45,9 +45,9 @@
 <p class="muted">Personel girişi</p>
 </div>
 </div>
-<label>Kullanıcı adı</label>
+<label for="loginStaffSelect">Kullanıcı adı</label>
 <input autocomplete="username" name="username" id="loginStaffSelect" placeholder="Örn: film.usta" type="text"/>
-<label>Şifre</label>
+<label for="loginPasswordInput">Şifre</label>
 <input autocomplete="current-password" name="password" id="loginPasswordInput" placeholder="Şifreni gir" type="password"/>
 <button class="btn primary full-btn" id="loginBtn" type="button">Giriş Yap</button>
 </form>
@@ -110,7 +110,7 @@
 </div>
 <button class="btn secondary" onclick="clearOperationFilters()">Filtreleri Temizle</button>
 </div>
-<div class="operation-filter-grid">
+<form class="operation-filter-grid" id="stockSearchForm" role="search" autocomplete="off">
 <div>
 <label>Ürün Kategorisi</label>
 <select id="operationCategoryFilter">
@@ -124,9 +124,9 @@
 </select>
 </div>
 <div>
-<label>Model / Ürün Ara</label>
+<label for="operationSearchInput">Model / Ürün Ara</label>
 <div class="operation-search-tools">
-<input autocomplete="off" id="operationSearchInput" placeholder="2008 paspas, Egea, Clio..." type="text"/>
+<input type="search" name="inventory-product-query" autocomplete="off" inputmode="search" enterkeyhint="search" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore id="operationSearchInput" placeholder="2008 paspas, Egea, Clio..."/>
 <button class="search-tool-btn" id="operationVoiceSearchBtn" type="button" aria-label="Sesle ürün ara" aria-pressed="false">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg>
 </button>
@@ -135,7 +135,7 @@
 </button>
 </div>
 </div>
-</div>
+</form>
 <div class="operation-hint collapsible-info" data-info-title="Hızlı İşlem İpuçları">
 <strong>İpucu:</strong> Marka + kategori seçip sadece modeli yazarsan sonuç listesi çok daralır. Örn: Renault + Paspas + Megane 4.<br/>
 <strong>Toplu stok:</strong> Aynı ürün farklı raflarda bulunuyorsa tek kartta toplam stok görünür; Giriş veya Rezerve düğmesine basınca raflar ayrı ayrı açılır.
@@ -147,7 +147,11 @@
 </div>
 
 <div class="page hidden" id="page-reservations">
-<section class="card">
+<section class="card hidden" id="myReservationPanel">
+  <div class="section-head"><h2>Açık rezerveler</h2><button type="button" class="btn secondary" id="reloadMyReservations" onclick="loadManualReservations()">Yenile</button></div>
+  <div id="myReservationList" class="manual-reservation-list" aria-live="polite"></div>
+</section>
+<section class="card" id="adminReservationPanel">
   <div class="section-head">
     <div><h2>Rezerveler</h2><p class="muted">Satılanları stoktan düş, vazgeçilenlerin rezerve adedini serbest bırak. Adedi değiştirerek kaydın bir kısmını da işleyebilirsin.</p></div>
     <button class="btn secondary" type="button" data-reservation-control onclick="loadManualReservations()">Yenile</button>
@@ -627,12 +631,12 @@
 <div class="management-tool-content">
 <h3>Hesabım ve Şifre</h3>
 <p class="muted">Mevcut şifreni doğrulayarak GarageFlow giriş şifreni değiştirebilirsin. Şifren PostgreSQL tarafında bcrypt ile güvenli olarak saklanır.</p>
-<div class="form-grid password-change-grid">
+<form id="changePasswordForm" class="form-grid password-change-grid" method="post">
 <div><label for="currentPasswordInput">Mevcut şifre</label><input id="currentPasswordInput" type="password" autocomplete="current-password" inputmode="text" /></div>
 <div><label for="newPasswordInput">Yeni şifre</label><input id="newPasswordInput" type="password" autocomplete="new-password" minlength="4" /></div>
 <div><label for="repeatPasswordInput">Yeni şifre tekrar</label><input id="repeatPasswordInput" type="password" autocomplete="new-password" minlength="4" /></div>
 <div class="password-change-action"><button class="btn success" id="changePasswordBtn" onclick="changeOwnPassword()" type="button">Şifreyi Güncelle</button></div>
-</div>
+</form>
 <small class="muted">Şifre değişince güvenlik için oturum kapatılır ve yeni şifreyle tekrar giriş yapılır.</small>
 </div>
 </div>
@@ -1021,32 +1025,32 @@ LED" rows="8"></textarea>
 <datalist id="carTypeList"></datalist>
 <datalist id="vehicleYearList"></datalist>
 <datalist id="locationList"></datalist>
-<script>window.GARAGE_BUILD_VERSION = "16.34";</script>
-<script>console.info("[GarageFlow] HTML build 16.34 · İşlem araması ana alanlar · yıl eşleşmesi kapalı");</script>
-<script src="hub-sso.js?v=16.34"></script>
-<script src="device-session.js?v=16.34"></script>
-<script src="owner-offline.js?v=16.34"></script>
-<script src="js/core.js?v=16.34"></script>
-<script src="js/product-pricing.js?v=16.34"></script>
-<script src="js/inventory.js?v=16.34"></script>
-<script src="js/sales-dashboard.js?v=16.34"></script>
-<script src="js/staff.js?v=16.34"></script>
-<script src="js/sales.js?v=16.34"></script>
-<script src="js/requests.js?v=16.34"></script>
-<script src="js/surveys.js?v=16.34"></script>
-<script src="js/management.js?v=16.34"></script>
-<script src="js/purchasing.js?v=16.34"></script>
-<script src="js/navigation.js?v=16.34"></script>
-<script src="js/reports.js?v=16.34"></script>
-<script src="js/migration-api.js?v=16.34"></script>
-<script src="js/category-permissions.js?v=16.34"></script>
-<script src="js/product-locations.js?v=16.34"></script>
-<script src="js/reservations.js?v=16.34"></script>
-<script src="js/search-tools.js?v=16.34"></script>
-<script src="js/events.js?v=16.34"></script>
-<script src="js/excel.js?v=16.34"></script>
-<script src="js/migration-excel.js?v=16.34"></script>
-<script src="js/operation-compact.js?v=16.34"></script>
-<script src="app.js?v=16.34"></script>
+<script>window.GARAGE_BUILD_VERSION = "16.35";</script>
+<script>console.info("[GarageFlow] HTML build 16.35 · İşlem araması ana alanlar · yıl eşleşmesi kapalı");</script>
+<script src="hub-sso.js?v=16.35"></script>
+<script src="device-session.js?v=16.35"></script>
+<script src="owner-offline.js?v=16.35"></script>
+<script src="js/core.js?v=16.35"></script>
+<script src="js/product-pricing.js?v=16.35"></script>
+<script src="js/inventory.js?v=16.35"></script>
+<script src="js/sales-dashboard.js?v=16.35"></script>
+<script src="js/staff.js?v=16.35"></script>
+<script src="js/sales.js?v=16.35"></script>
+<script src="js/requests.js?v=16.35"></script>
+<script src="js/surveys.js?v=16.35"></script>
+<script src="js/management.js?v=16.35"></script>
+<script src="js/purchasing.js?v=16.35"></script>
+<script src="js/navigation.js?v=16.35"></script>
+<script src="js/reports.js?v=16.35"></script>
+<script src="js/migration-api.js?v=16.35"></script>
+<script src="js/category-permissions.js?v=16.35"></script>
+<script src="js/product-locations.js?v=16.35"></script>
+<script src="js/reservations.js?v=16.35"></script>
+<script src="js/search-tools.js?v=16.35"></script>
+<script src="js/events.js?v=16.35"></script>
+<script src="js/excel.js?v=16.35"></script>
+<script src="js/migration-excel.js?v=16.35"></script>
+<script src="js/operation-compact.js?v=16.35"></script>
+<script src="app.js?v=16.35"></script>
 </body>
 </html>

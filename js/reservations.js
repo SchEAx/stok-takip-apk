@@ -43,11 +43,6 @@ async function createManualStockReservation(productId, quantity, note = '') {
     throw error;
   }
 }
-async function confirmManualStockReservation(product, quantity) {
-  const value = await appPrompt(`${product.name || product.category} için ${quantity} adet ayrılacak.\nMüşteri / plaka / not (isteğe bağlı):`, '',
-    { title: 'Rezerve et', okText: 'Rezerve et', placeholder: 'Örn. Ahmet · 34 ABC 123' });
-  return value === null ? null : String(value).trim();
-}
 const manualStockActionsBusy = new Set();
 async function performManualStockAction(product, direction, quantity, source) {
   const id = String(product.id);
@@ -59,15 +54,11 @@ async function performManualStockAction(product, direction, quantity, source) {
   const available = Number(product.stock || 0) - Number(product.reserved || 0);
   if (direction === 'cikis' && available < quantity) return showToast(`Yeterli kullanılabilir stok yok. Kullanılabilir: ${available}`, true);
   manualStockActionsBusy.add(id);
-  let note = '';
   const label = direction === 'giris' ? 'giriş' : 'rezerve';
   try {
-    if (direction === 'cikis') {
-      note = await confirmManualStockReservation(product, quantity);
-      if (note === null) return;
-    } else if (!(await appConfirm(`${product.name || product.category} için ${quantity} adet giriş yapılsın mı?`, { okText: 'Giriş yap' }))) return;
+    if (direction === 'giris' && !(await appConfirm(`${product.name || product.category} için ${quantity} adet giriş yapılsın mı?`, { okText: 'Giriş yap' }))) return;
     setLoading(true);
-    const payload = await migrationStockMovement(id, direction, quantity, `${source} manuel ${label}${actorSuffix()}`, note);
+    const payload = await migrationStockMovement(id, direction, quantity, `${source} manuel ${label}${actorSuffix()}`);
     await refreshMigrationProductState(id, payload);
     await logActivity(direction === 'giris' ? 'stock_giris' : 'stock_rezerv', `${product.name || product.category} için ${quantity} adet ${label}`, 'stock_products', id).catch(() => {});
     await Promise.allSettled([loadMovements(), loadDashboardStats()]);
@@ -102,6 +93,7 @@ function renderManualReservations() {
         ${row.last_action_by ? `<div class="muted">Son işlem: ${escapeHtml(row.last_action_by)} · ${escapeHtml(manualReservationDate(row.updated_at))}</div>` : ''}
       </div><div class="manual-reservation-amount"><span class="manual-reservation-status">${status}</span>
         ${remaining > 0 ? `<label>İşlenecek adet<input type="number" inputmode="numeric" min="1" max="${remaining}" step="1" value="${s.selected.get(row.id) || remaining}" ${disabled} onchange="setManualReservationQuantity('${id}', this.value)"></label>` : ''}
+        ${remaining > 0 ? cancelRowButton(id,disabled) : ''}
       </div></article>`;
   }).join('') : '<div class="empty-state">Bu filtrede rezervasyon yok.</div>';
   const summary = document.getElementById('manualReservationSelection');
@@ -119,7 +111,10 @@ function renderManualReservations() {
   });
 }
 async function loadManualReservations(append = false) {
-  if (currentStaff().role !== 'admin') return;
+  const admin = currentStaff().role === 'admin';
+  document.getElementById('adminReservationPanel').classList.toggle('hidden',!admin);
+  document.getElementById('myReservationPanel').classList.toggle('hidden',admin);
+  if (!admin) return loadMyReservations();
   const s = manualReservationState;
   if (s.busy || (append && s.loading)) return;
   const sequence = ++s.sequence;
@@ -230,3 +225,81 @@ window.resolveManualReservations = async function(action) {
   }
 };
 window.loadManualReservations = loadManualReservations;
+
+function resetReservationView() {
+  const s = manualReservationState;
+  clearTimeout(s.searchTimer);
+  s.sequence++;
+  Object.assign(s,{rows:[],total:0,stats:{},loading:false,filter:'active',search:''});
+  s.selected.clear();
+  for (const id of ['manualReservationList','myReservationList','manualReservationStats','manualReservationSelection']) {
+    document.getElementById(id)?.replaceChildren();
+  }
+  const search = document.querySelector('#adminReservationPanel input[type=search]');
+  if(search) search.value='';
+}
+function cancelRowButton(id, disabled='') {
+  return `<button class="btn manual-cancel-one" type="button" ${disabled} onclick="cancelOneReservation('${id}')">↶ İptal et</button>`;
+}
+async function loadMyReservations() {
+  const s = manualReservationState;
+  if (s.busy || !userActionAllowed('stockOut')) return;
+  const box = document.getElementById('myReservationList');
+  const seq = ++s.sequence;
+  s.loading = true;
+  s.rows = [];
+  box.textContent = 'Yükleniyor…';
+  try {
+    const data = await apiFetch('/api/kolay/reservations');
+    if (seq !== s.sequence) return;
+    s.rows = data.reservations;
+    box.innerHTML = s.rows.map(r=>`<article class="manual-reservation-row mine">
+      <div class="manual-reservation-details">
+        <strong>${escapeHtml(r.product_name || r.category)} · ${Number(r.remaining_quantity)} adet</strong>
+        <div class="muted">${escapeHtml(r.location || 'Raf belirtilmedi')} · ${escapeHtml(r.created_by)} · ${escapeHtml(manualReservationDate(r.created_at))}</div>
+      </div>${cancelRowButton(escapeHtml(r.id))}
+    </article>`).join('') || 'Bekleyen rezerve yok.';
+  } catch(err) {
+    if(seq===s.sequence) box.textContent=err.message || 'Liste alınamadı. Yenile düğmesine bas.';
+  } finally { if(seq===s.sequence) s.loading=false; }
+}
+
+window.cancelOneReservation = async function(id) {
+  const s=manualReservationState;
+  const row=s.rows.find(r=>r.id===id);
+  const quantity=Number(row?.remaining_quantity);
+  if(s.busy||s.loading||!row||!Number.isSafeInteger(quantity)||quantity<1||!userActionAllowed('stockOut')) return;
+  const seq=s.sequence;
+  s.busy=true;
+  let submitted=false;
+  const wasAdmin=currentStaff().role==='admin';
+  const keep=new Map(s.selected);
+  try {
+    const ok=await appConfirm(`${row.product_name || row.category} · ${row.location || 'Raf belirtilmedi'}\nAyıran: ${row.created_by}\nBekleyen ${quantity} adet iptal edilsin mi?`,
+      {title:'Rezerveyi iptal et',okText:'Evet, iptal et',cancelText:'Vazgeç',danger:true});
+    if(!ok||s.sequence!==seq) return;
+    const data={reservation_id:id,quantity};
+    const payload={...data, request_id:manualPendingId(data)};
+    submitted=true;
+    try { await apiFetch('/api/kolay/cancel',{method:'POST',body:payload}); }
+    catch(err) { if([400,403,404,409].includes(err.status)) clearManualPending(data); throw err; }
+    clearManualPending(data);
+    if(s.sequence!==seq) return;
+    state.operationCacheKey='';
+    showToast(`${quantity} adet yeniden kullanılabilir.`);
+    await Promise.allSettled([refreshMigrationProductState(row.product_id),loadDashboardStats(),loadMovements()]);
+  } catch(err) { showToast(err.message || 'Listeyi yenileyip kontrol et.',true); }
+  finally {
+    s.busy=false;
+    if(submitted && s.sequence===seq) {
+      await loadManualReservations();
+      if(wasAdmin && s.sequence===seq+1 && currentStaff().role==='admin') {
+        for(const item of s.rows) {
+          const n=keep.get(item.id);
+          if(item.id!==id && n && n<=Number(item.remaining_quantity)) s.selected.set(item.id,n);
+        }
+        renderManualReservations();
+      }
+    }
+  }
+};

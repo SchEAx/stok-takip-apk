@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kolay Stok">
+<meta name="referrer" content="no-referrer">
+<title>Kolay Stok · Garage İstanbul</title>
+<script>if(location.pathname.endsWith('/kolay')){const base=document.createElement('base');base.href=location.pathname+'/';document.head.append(base);}</script>
+<link rel="manifest"  href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./kolay.css">
+<script src="./tr-uppercase.js" defer></script>
+<script src="./device-session.js" defer></script>
+<script src="./kolay.js" defer></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="box" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+<symbol id="mark" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></symbol>
+<symbol id="find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+<symbol id="reload" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.6 6M20 4v6h-6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5m0 4v5h-5m-4 0H5v-5"/></symbol>
+</svg>
+<main>
+<header>
+<img class="logo" src="./icon.svg" alt="">
+<div class="identity"><h1>Kolay Stok</h1><span id="who">Garage İstanbul</span></div>
+<button id="reloadBtn" aria-label="Yenile" title="Yenile" hidden><svg><use href="#reload"/></svg></button>
+<button id="logout" hidden>Çıkış yap</button>
+</header>
+<section id="login" hidden>
+<form method="post" id="loginForm" autocomplete="on">
+<h2>Personel girişi</h2>
+<label>Kullanıcı adı<input id="username" name="username" autocomplete="username" autocapitalize="none" required></label>
+<label>Şifre<input id="password" type="password" name="password" autocomplete="current-password" required></label>
+<button class="primary" id="loginBtn">Giriş yap</button>
+</form>
+</section>
+<section id="status" role="status"><span id="message">Stoklar alınıyor…</span><button id="retry" class="primary" hidden>Tekrar dene</button></section>
+<section id="app" hidden>
+<nav aria-label="Ana menü">
+<button id="products" aria-pressed="true"><svg><use href="#box"/></svg>Ürünler</button>
+<button id="reservations" aria-pressed="false"><svg><use href="#mark"/></svg><span id="reservedTitle">Rezerveler</span></button>
+</nav>
+<form id="search" autocomplete="off" role="search">
+<svg><use href="#find"/></svg>
+<input id="query" type="search" name="inventory-product-query" placeholder="Ürün, araç veya barkod ara" aria-label="Ürün ara" spellcheck="false" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" data-1p-ignore data-lpignore="true" data-bwignore>
+<button id="clear" type="button" aria-label="Aramayı temizle" hidden>×</button>
+</form>
+<div id="categories" role="group" aria-label="Kategoriler"></div>
+<div class="subhead"><h2 id="count" aria-live="polite"></h2><span id="updated"></span></div>
+<section id="cards" aria-label="Liste"></section>
+<button id="more" hidden>Daha fazla göster</button>
+</section>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+<form id="actionForm">
+<div class="sheet-head"><h2 id="sheetTitle"></h2><button id="close" type="button" aria-label="Kapat">×</button></div>
+<div id="summary"></div>
+<fieldset id="racks"><legend>Raf seç</legend><div id="choices"></div></fieldset>
+<div id="quantity">
+<label for="amount">Adet</label><div class="stepper">
+<button id="minus" type="button" aria-label="Bir azalt">−</button>
+<input id="amount" inputmode="numeric" type="number" min="1" max="1000000000" step="1" required>
+<button id="plusBtn" type="button" aria-label="Bir artır">+</button>
+</div></div>
+<p role="alert" id="issue"></p>
+<button id="confirm" class="primary"></button>
+<button type="button" id="dismiss">Vazgeç</button>
+</form>
+</dialog>
+<dialog id="photo" aria-label="Ürün fotoğrafı"><img id="full" alt=""><button id="closePhoto" type="button">Kapat</button></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

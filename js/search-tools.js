@@ -795,14 +795,9 @@
     setActionButtonsEnabled(true);
 
     try{
-      let note = "";
-      if (direction === "cikis") {
-        note = await confirmManualStockReservation(product, quantity);
-        if (note === null) return;
-      }
       if (typeof setLoading === "function") setLoading(true);
       const suffix = typeof actorSuffix === "function" ? actorSuffix() : "";
-      const payload = await migrationStockMovement(product.id, direction, quantity, `Barkod ile hızlı stok ${label}${suffix}`, note);
+      const payload = await migrationStockMovement(product.id, direction, quantity, `Barkod ile hızlı stok ${label}${suffix}`);
       const fresh = await refreshMigrationProductState(product.id, payload);
       if (typeof logActivity === "function") {
         await logActivity(direction === "giris" ? "stock_giris" : "stock_rezerv", `${product.name || product.category} için barkodla ${quantity} adet ${label}`, "stock_products", product.id);

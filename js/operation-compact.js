@@ -212,7 +212,7 @@
     setError('');
     setBusy(true);
     try {
-      // Existing confirmation, note, category gate and reservation request ID.
+      // The selected rack and quantity are the final reservation confirmation.
       await performManualStockAction(product,picker.mode,quantity,'İşlem ekranı');
       if (!state.currentUser) { closePicker(true); return; }
       await refreshPicker();

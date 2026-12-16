@@ -88,7 +88,8 @@ saveRolePermissionsToServer = async function() {
 };
 canAccessTab = function(tab, role = currentStaff().role) {
   if (!MIGRATION_ALLOWED_TABS.has(tab)) return false;
-  if (tab === "reservations" && role !== "admin") return false;
+  if (tab === "reservations" && role !== "admin")
+    return permissionsForRole(role).includes("operation") && userActionAllowed("stockOut");
   return permissionsForRole(role).includes(tab);
 };
 applyRoleVisibility = function() {
@@ -124,6 +125,7 @@ loadAuthenticatedProfile = async function() {
   });
   localStorage.setItem(STAFF_STORE_KEY, JSON.stringify([profile]));
   localStorage.setItem(CURRENT_STAFF_STORE_KEY, profile.name);
+  resetReservationView();
   state.currentUser = profile;
   await garageOwnerOffline.onAuthenticated({...u,id:u.id}).catch(console.warn);
   return profile;
@@ -190,6 +192,7 @@ initAuthGate = async function() {
 };
 
 window.logoutCurrentUser = async function() {
+  resetReservationView();
   const staff = currentStaff();
   await logActivity("logout", `${staff.name} migration-test çıkış yaptı`, "staff", staff.name).catch(() => {});
   await garageDeviceSession.logout();
